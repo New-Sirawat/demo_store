@@ -10,7 +10,8 @@ const dashboardController = {
       const { role, _id: userId } = req.user;
 
       if (role === "admin") {
-        const data = await dashboardService.getAdminDashboard();
+        const { sellerId } = req.query;
+        const data = await dashboardService.getAdminDashboard(sellerId);
         return res.status(200).json(data);
       }
 

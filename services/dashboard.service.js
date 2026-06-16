@@ -5,7 +5,7 @@ const dashboardService = {
   /**
    * Get admin dashboard: system-wide totals.
    */
-  getAdminDashboard: async () => {
+  getAdminDashboard: async (sellerIdQuery = null) => {
     const [orders, totalProducts] = await Promise.all([
       Order.find({ status: { $ne: "cancelled" } }),
       Product.countDocuments(),
@@ -14,12 +14,38 @@ const dashboardService = {
     const totalOrders = orders.length;
     const totalRevenue = orders.reduce((sum, o) => sum + o.totalPrice, 0);
 
-    return {
+    const result = {
       role: "admin",
       totalRevenue,
       totalOrders,
       totalProducts,
     };
+
+    if (sellerIdQuery) {
+      const sellerProducts = await Product.find({ seller: sellerIdQuery }).select("name stock");
+      result.stockByProduct = sellerProducts.map((p) => ({
+        productId: p._id,
+        name: p.name,
+        stock: p.stock,
+      }));
+    } else {
+      const products = await Product.find().populate("seller", "name");
+      const stockMap = {};
+
+      for (const p of products) {
+        const sId = p.seller ? p.seller._id.toString() : "unassigned";
+        const sName = p.seller ? p.seller.name : "Unassigned";
+
+        if (!stockMap[sId]) {
+          stockMap[sId] = { sellerId: sId, sellerName: sName, totalStock: 0 };
+        }
+        stockMap[sId].totalStock += p.stock;
+      }
+
+      result.stockBySeller = Object.values(stockMap);
+    }
+
+    return result;
   },
 
   /**
@@ -53,6 +79,11 @@ const dashboardService = {
     }
 
     const totalStock = sellerProducts.reduce((sum, p) => sum + p.stock, 0);
+    const stockByProduct = sellerProducts.map((p) => ({
+      productId: p._id,
+      name: p.name,
+      stock: p.stock,
+    }));
 
     return {
       role: "seller",
@@ -60,6 +91,7 @@ const dashboardService = {
       totalOrders: sellerOrderCount,
       totalProducts: sellerProducts.length,
       totalStock,
+      stockByProduct,
     };
   },
 };
