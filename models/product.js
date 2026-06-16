@@ -29,6 +29,10 @@ const productSchema = new mongoose.Schema(
       ref: "Category",
       required: [true, "Category reference is required"],
     },
+    seller: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+    },
     isFeatured: {
       type: Boolean,
       default: false,
