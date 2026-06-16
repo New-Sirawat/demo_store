@@ -3,15 +3,28 @@ import orderService from "../services/order.service.js";
 const orderController = {
   /**
    * POST /api/orders
-   * Create a new order
+   * Create a new order with payment method handling
    */
   createOrder: async (req, res) => {
     try {
       const order = await orderService.createOrder(req.body);
-      res.status(201).json({
+      const port = process.env.API_PORT || 3000;
+
+      // Build response based on payment method
+      const response = {
         message: "Order created successfully",
         order,
-      });
+      };
+
+      if (order.paymentMethod === "promptpay") {
+        response.paymentInfo = "โอนเงินมาที่เบอร์ PromptPay: 0909512583";
+      } else if (order.paymentMethod === "qr_code") {
+        response.qrImageUrl = `http://localhost:${port}/promptpay-qr.jpg`;
+      } else if (order.paymentMethod === "cod") {
+        response.paymentInfo = "ชำระเงินปลายทาง (Cash on Delivery)";
+      }
+
+      res.status(201).json(response);
     } catch (error) {
       // Business-logic errors thrown with { status, message }
       if (error.status) {
@@ -24,7 +37,7 @@ const orderController = {
 
   /**
    * GET /api/orders
-   * Get all orders (admin)
+   * Get all orders (seller/admin only — protected by middleware)
    */
   getOrders: async (req, res) => {
     try {

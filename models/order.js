@@ -60,6 +60,18 @@ const orderSchema = new mongoose.Schema(
       default: "pending",
       lowercase: true,
     },
+    paymentMethod: {
+      type: String,
+      enum: ["promptpay", "qr_code", "cod"],
+      required: [true, "Payment method is required"],
+      lowercase: true,
+    },
+    paymentStatus: {
+      type: String,
+      enum: ["pending", "paid", "failed"],
+      default: "pending",
+      lowercase: true,
+    },
   },
   {
     timestamps: true,

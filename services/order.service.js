@@ -10,7 +10,7 @@ const orderService = {
    * @param {Object} orderData - { customerName, customerEmail, customerPhone, cartItems: [{ productId, quantity }] }
    */
   createOrder: async (orderData) => {
-    const { customerName, customerEmail, customerPhone, cartItems } = orderData;
+    const { customerName, customerEmail, customerPhone, cartItems, paymentMethod } = orderData;
 
     // --- Validate required fields ---
     if (!customerName || !customerEmail || !customerPhone) {
@@ -19,6 +19,12 @@ const orderService = {
 
     if (!cartItems || !Array.isArray(cartItems) || cartItems.length === 0) {
       throw { status: 400, message: "cartItems must be a non-empty array" };
+    }
+
+    // --- Validate payment method ---
+    const validPaymentMethods = ["promptpay", "qr_code", "cod"];
+    if (!paymentMethod || !validPaymentMethods.includes(paymentMethod)) {
+      throw { status: 400, message: `paymentMethod is required and must be one of: ${validPaymentMethods.join(", ")}` };
     }
 
     // --- Validate each cart item has productId and quantity ---
@@ -77,6 +83,9 @@ const orderService = {
     );
     await Promise.all(stockUpdates);
 
+    // --- Determine payment status ---
+    const paymentStatus = "pending";
+
     // --- Save order ---
     const order = new Order({
       customerName,
@@ -85,6 +94,8 @@ const orderService = {
       cartItems: finalCartItems,
       totalPrice,
       status: "pending",
+      paymentMethod,
+      paymentStatus,
     });
 
     return await order.save();
