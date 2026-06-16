@@ -26,6 +26,7 @@ const productService = {
 
       const products = await Product.find(query)
         .populate("category", "name slug")
+        .populate("seller", "name email role")
         .sort({ createdAt: -1 });
 
       return products;
@@ -37,10 +38,9 @@ const productService = {
 
   getProductById: async (id) => {
     try {
-      const product = await Product.findById(id).populate(
-        "category",
-        "name slug"
-      );
+      const product = await Product.findById(id)
+        .populate("category", "name slug")
+        .populate("seller", "name email role");
       return product;
     } catch (error) {
       console.error("Error fetching product by ID:", error);
