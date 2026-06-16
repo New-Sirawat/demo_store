@@ -4,7 +4,7 @@ import authorizeRoles from "../middleware/authorizeRoles.js";
 const orderRouter = (router) => {
   router.post("/api/orders", orderController.createOrder);
   router.get(
-    "/api/orders",
+    "/orders",
     authorizeRoles("seller", "admin"),
     orderController.getOrders
   );
